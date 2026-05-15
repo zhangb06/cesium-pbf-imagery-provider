@@ -157,4 +157,4 @@ The provider works with any MVT tile server. Public examples:
 
 ## License
 
-BSD-3-Clause
+Apache-2.0

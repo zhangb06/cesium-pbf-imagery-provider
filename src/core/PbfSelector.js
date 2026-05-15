@@ -92,7 +92,7 @@ class PbfSelector {
 
   /**
    * Select a feature
-   * @param {Object} result - Result from provider.pickFeature()
+   * @param {Object} result - Result from provider.pickFeatures()
    * @param {Object} result.feature - OpenLayers feature
    * @param {number} result.level - Tile level
    * @param {number} result.tileX - Tile X

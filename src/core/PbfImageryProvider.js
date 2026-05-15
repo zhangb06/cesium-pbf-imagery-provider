@@ -358,18 +358,22 @@ class PbfImageryProvider {
   // ========== Picking ==========
 
   /**
-   * Pick feature at longitude/latitude position
+   * Pick features at longitude/latitude position
+   * Compatible with Cesium ImageryProvider.pickFeatures signature
+   * @param {number} x - Tile X (ignored, derived from coordinates)
+   * @param {number} y - Tile Y (ignored, derived from coordinates)
+   * @param {number} level - Tile level (ignored)
    * @param {number} longitude - Longitude in radians
    * @param {number} latitude - Latitude in radians
-   * @returns {Object|null} Feature info with id, layer, properties, etc.
+   * @returns {Promise<Array|null>} Array of feature info, or null
    */
-  pickFeature(longitude, latitude) {
+  pickFeatures(x, y, level, longitude, latitude) {
     const cartographic = new Cesium.Cartographic(longitude, latitude);
     const tilingScheme = this._tilingScheme;
     const tileCoords = tilingScheme.positionToTileXY(cartographic, Math.floor(this.maximumLevel));
 
     if (!tileCoords) {
-      return null;
+      return Promise.resolve(null);
     }
 
     // Get cached data for this tile
@@ -378,20 +382,30 @@ class PbfImageryProvider {
 
     if (!tileData) {
       // Try other levels
-      for (let level = this.maximumLevel - 1; level >= this.minimumLevel; level--) {
-        const scale = Math.pow(2, this.maximumLevel - level);
-        const x = Math.floor(tileCoords.x / scale);
-        const y = Math.floor(tileCoords.y / scale);
-        const altCacheKey = `${level}/${x}/${y}`;
+      for (let lvl = this.maximumLevel - 1; lvl >= this.minimumLevel; lvl--) {
+        const scale = Math.pow(2, this.maximumLevel - lvl);
+        const tx = Math.floor(tileCoords.x / scale);
+        const ty = Math.floor(tileCoords.y / scale);
+        const altCacheKey = `${lvl}/${tx}/${ty}`;
         const altData = this._featuresCache.get(altCacheKey);
         if (altData) {
-          return this._pickFromTileData(altData, longitude, latitude, level, x, y);
+          const result = this._pickFromTileData(altData, longitude, latitude, lvl, tx, ty);
+          return Promise.resolve(result ? [result] : null);
         }
       }
-      return null;
+      return Promise.resolve(null);
     }
 
-    return this._pickFromTileData(tileData, longitude, latitude, tileData.level, tileData.x, tileData.y);
+    const result = this._pickFromTileData(tileData, longitude, latitude, tileData.level, tileData.x, tileData.y);
+    return Promise.resolve(result ? [result] : null);
+  }
+
+  /**
+   * Legacy alias for pickFeatures
+   * @deprecated Use pickFeatures instead
+   */
+  pickFeature(longitude, latitude) {
+    return this.pickFeatures(0, 0, 0, longitude, latitude);
   }
 
   _pickFromTileData(tileData, longitude, latitude, level, tileX, tileY) {

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PbfImageryProvider - Basic Example</title>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.130/Build/CesiumUnminified/Widgets/widgets.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    #cesiumContainer { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.130/Build/CesiumUnminified/Cesium.js"></script>
+  <script type="module">
+    import { PbfImageryProvider } from '../src/index.js';
+    import { defaultStyleFunction } from '../src/index.js';
+
+    // Initialize Cesium
+    const viewer = new Cesium.Viewer('cesiumContainer', {
+      animation: false,
+      baseLayerPicker: false,
+      fullscreenButton: false,
+      geocoder: false,
+      homeButton: false,
+      infoBox: false,
+      sceneModePicker: false,
+      selectionIndicator: false,
+      timeline: false,
+      navigationHelpButton: false,
+      creditContainer: document.createElement('div'),
+      imageryProvider: false
+    });
+
+    // Remove default imagery
+    viewer.imageryLayers.removeAll();
+
+    // Public MVT tile server (OpenFreeMap)
+    const tileUrl = 'https://tiles.openfreemap.org/styles/liberty/{z}/{x}/{y}.mvt';
+
+    // Create PbfImageryProvider
+    const provider = new PbfImageryProvider({
+      url: tileUrl,
+      style: defaultStyleFunction(),
+      debug: true,
+      backgroundColor: '#f2efe9'
+    });
+
+    // Add to viewer
+    viewer.imageryLayers.addImageryProvider(provider);
+
+    // Fly to a location
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(116.4, 39.9, 5000000),
+      orientation: {
+        heading: Cesium.Math.toRadians(0),
+        pitch: Cesium.Math.toRadians(-90),
+        roll: 0
+      }
+    });
+
+    console.log('PbfImageryProvider basic example loaded');
+  </script>
+</body>
+</html>

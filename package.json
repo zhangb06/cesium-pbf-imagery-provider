@@ -1,0 +1,43 @@
+{
+  "name": "pbf-imagery-provider",
+  "version": "1.0.0",
+  "description": "CesiumJS ImageryProvider for rendering Mapbox Vector Tiles (MVT) with OpenLayers",
+  "type": "module",
+  "main": "./dist/pbf-imagery-provider.cjs.js",
+  "module": "./dist/pbf-imagery-provider.es.js",
+  "exports": {
+    ".": {
+      "import": "./dist/pbf-imagery-provider.es.js",
+      "require": "./dist/pbf-imagery-provider.cjs.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "docs": "jsdoc -r src -d docs"
+  },
+  "keywords": [
+    "cesium",
+    "cesiumjs",
+    "vector-tiles",
+    "mvt",
+    "mapbox",
+    "imageryprovider",
+    "openlayers"
+  ],
+  "author": "",
+  "license": "BSD-3-Clause",
+  "peerDependencies": {
+    "cesium": ">=1.109.0",
+    "ol": ">=10.0.0"
+  },
+  "devDependencies": {
+    "jsdoc": "^4.0.0",
+    "vite": "^5.0.0"
+  }
+}

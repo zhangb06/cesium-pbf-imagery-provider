@@ -177,7 +177,6 @@ class PbfImageryProvider {
       const features = self._renderer.readFeatures(arrayBuffer, level);
 
       if (features.length === 0) {
-        if (self._debug) console.log(`Tile ${level}/${x}/${y}: 0 features`);
         return canvas;
       }
 
@@ -210,16 +209,10 @@ class PbfImageryProvider {
           x: x,
           y: y
         });
-        self._debug && console.log(`[PbfImageryProvider] Cached tile ${cacheKey} with ${features.length} features, _featuresCache size: ${self._featuresCache.size}`);
-      }
-
-      if (self._debug) {
-        console.log(`Tile ${level}/${x}/${y}: ${features.length} features`);
       }
 
       return canvas;
     }).catch(err => {
-      console.error('PbfImageryProvider error:', err);
       return null;
     });
   }
@@ -370,14 +363,11 @@ class PbfImageryProvider {
    * @returns {Promise<Array|null>} Array of feature info for Cesium InfoBox, or null
    */
   pickFeatures(x, y, level, longitude, latitude) {
-    this._debug && console.log(`[PbfImageryProvider] pickFeatures: x=${x}, y=${y}, level=${level}, lon=${longitude?.toFixed(4)}, lat=${latitude?.toFixed(4)}`);
-
     // Cesium provides tile coords directly, use them
     const cacheKey = `${level}/${x}/${y}`;
     const tileData = this._featuresCache.get(cacheKey);
 
     if (!tileData) {
-      this._debug && console.log(`[PbfImageryProvider] Cache miss for ${cacheKey}`);
       return Promise.resolve(null);
     }
 
@@ -400,11 +390,23 @@ class PbfImageryProvider {
     }
     htmlParts.push('</table>');
 
-    return Promise.resolve([{
-      name: String(name),
-      description: htmlParts.join(''),
-      position: Cesium.Cartesian3.fromRadians(longitude, latitude)
-    }]);
+    // Ensure longitude and latitude are valid numbers
+    if (typeof longitude !== 'number' || typeof latitude !== 'number' || isNaN(longitude) || isNaN(latitude)) {
+      return Promise.resolve(null);
+    }
+
+    try {
+      // Use Cartographic directly for pick result - Cesium prefers this
+      const result = {
+        name: String(name),
+        description: htmlParts.join(''),
+        // Don't set position - let Cesium use the click position
+      };
+
+      return Promise.resolve([result]);
+    } catch (e) {
+      return Promise.resolve(null);
+    }
   }
 
   /**
@@ -415,8 +417,6 @@ class PbfImageryProvider {
    * @returns {Object|null} Raw feature info
    */
   pickFeature(longitude, latitude) {
-    this._debug && console.log(`[PbfImageryProvider] pickFeature (legacy): lon=${longitude}, lat=${latitude}`);
-
     const cartographic = new Cesium.Cartographic(longitude, latitude);
     const tilingScheme = this._tilingScheme;
     const tileCoords = tilingScheme.positionToTileXY(cartographic, Math.floor(this.maximumLevel));
@@ -439,14 +439,6 @@ class PbfImageryProvider {
     return null;
   }
 
-  /**
-   * Legacy alias for pickFeatures
-   * @deprecated Use pickFeatures instead
-   */
-  pickFeature(longitude, latitude) {
-    return this.pickFeatures(0, 0, 0, longitude, latitude);
-  }
-
   _pickFromTileData(tileData, longitude, latitude, level, tileX, tileY) {
     const tilingScheme = this._tilingScheme;
     const tileRect = tilingScheme.tileXYToRectangle(tileX, tileY, level);
@@ -459,27 +451,19 @@ class PbfImageryProvider {
     const pixelX = Math.floor(relativeX * tileData.hitImageData.width);
     const pixelY = Math.floor(relativeY * tileData.hitImageData.height);
 
-    this._debug && console.log(`[PbfImageryProvider] tileRect: west=${tileRect.west.toFixed(4)}, east=${tileRect.east.toFixed(4)}, north=${tileRect.north.toFixed(4)}, south=${tileRect.south.toFixed(4)}`);
-    this._debug && console.log(`[PbfImageryProvider] relativeX=${relativeX.toFixed(4)}, relativeY=${relativeY.toFixed(4)}, pixelX=${pixelX}, pixelY=${pixelY}, imgSize=${tileData.hitImageData.width}x${tileData.hitImageData.height}`);
-
     // Read pixel color and decode to feature ID
     const idx = (pixelY * tileData.hitImageData.width + pixelX) * 4;
     const r = tileData.hitImageData.data[idx];
     const g = tileData.hitImageData.data[idx + 1];
     const b = tileData.hitImageData.data[idx + 2];
 
-    this._debug && console.log(`[PbfImageryProvider] pixel color: r=${r}, g=${g}, b=${b}`);
-
     if (r === 0 && g === 0 && b === 0) {
-      this._debug && console.log(`[PbfImageryProvider] Black pixel, no feature`);
       return null;
     }
 
     const featureId = colorToId(r, g, b, 255);
-    this._debug && console.log(`[PbfImageryProvider] featureId=${featureId}, features.length=${tileData.features.length}`);
 
     if (featureId < 0 || featureId >= tileData.features.length) {
-      this._debug && console.log(`[PbfImageryProvider] featureId out of range`);
       return null;
     }
 

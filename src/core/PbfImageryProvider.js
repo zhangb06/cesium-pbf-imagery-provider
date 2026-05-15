@@ -210,6 +210,7 @@ class PbfImageryProvider {
           x: x,
           y: y
         });
+        self._debug && console.log(`[PbfImageryProvider] Cached tile ${cacheKey} with ${features.length} features, _featuresCache size: ${self._featuresCache.size}`);
       }
 
       if (self._debug) {
@@ -360,43 +361,31 @@ class PbfImageryProvider {
   /**
    * Pick features at longitude/latitude position
    * Compatible with Cesium ImageryProvider.pickFeatures signature
-   * @param {number} x - Tile X (ignored, derived from coordinates)
-   * @param {number} y - Tile Y (ignored, derived from coordinates)
-   * @param {number} level - Tile level (ignored)
+   * @param {number} x - Tile X (Cesium provides this)
+   * @param {number} y - Tile Y (Cesium provides this)
+   * @param {number} level - Tile level (Cesium provides this)
    * @param {number} longitude - Longitude in radians
    * @param {number} latitude - Latitude in radians
    * @returns {Promise<Array|null>} Array of feature info, or null
    */
   pickFeatures(x, y, level, longitude, latitude) {
-    const cartographic = new Cesium.Cartographic(longitude, latitude);
-    const tilingScheme = this._tilingScheme;
-    const tileCoords = tilingScheme.positionToTileXY(cartographic, Math.floor(this.maximumLevel));
+    this._debug && console.log(`[PbfImageryProvider] pickFeatures: x=${x}, y=${y}, level=${level}, lon=${longitude?.toFixed(4)}, lat=${latitude?.toFixed(4)}`);
+    this._debug && console.log(`[PbfImageryProvider] _featuresCache size: ${this._featuresCache.size}`);
 
-    if (!tileCoords) {
-      return Promise.resolve(null);
-    }
+    // Cesium provides tile coords directly, use them
+    const cacheKey = `${level}/${x}/${y}`;
+    this._debug && console.log(`[PbfImageryProvider] Looking for cacheKey: ${cacheKey}`);
 
-    // Get cached data for this tile
-    const cacheKey = `${this.maximumLevel}/${tileCoords.x}/${tileCoords.y}`;
     const tileData = this._featuresCache.get(cacheKey);
 
     if (!tileData) {
-      // Try other levels
-      for (let lvl = this.maximumLevel - 1; lvl >= this.minimumLevel; lvl--) {
-        const scale = Math.pow(2, this.maximumLevel - lvl);
-        const tx = Math.floor(tileCoords.x / scale);
-        const ty = Math.floor(tileCoords.y / scale);
-        const altCacheKey = `${lvl}/${tx}/${ty}`;
-        const altData = this._featuresCache.get(altCacheKey);
-        if (altData) {
-          const result = this._pickFromTileData(altData, longitude, latitude, lvl, tx, ty);
-          return Promise.resolve(result ? [result] : null);
-        }
-      }
+      this._debug && console.log(`[PbfImageryProvider] Cache miss for ${cacheKey}`);
       return Promise.resolve(null);
     }
 
-    const result = this._pickFromTileData(tileData, longitude, latitude, tileData.level, tileData.x, tileData.y);
+    this._debug && console.log(`[PbfImageryProvider] Cache hit for ${cacheKey}, ${tileData.features.length} features`);
+
+    const result = this._pickFromTileData(tileData, longitude, latitude, level, x, y);
     return Promise.resolve(result ? [result] : null);
   }
 

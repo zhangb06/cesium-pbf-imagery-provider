@@ -5,12 +5,12 @@
  */
 
 // Core
-export { PbfImageryProvider, default as PbfImageryProviderClass } from './core/PbfImageryProvider.js';
-export { PbfSelector } from './core/PbfSelector.js';
+export { default as PbfImageryProvider } from './core/PbfImageryProvider.js';
+export { default as PbfSelector } from './core/PbfSelector.js';
 
 // Renderers
-export { BaseRenderer } from './renderers/BaseRenderer.js';
-export { OlRenderer } from './renderers/OlRenderer.js';
+export { default as BaseRenderer } from './renderers/BaseRenderer.js';
+export { default as OlRenderer } from './renderers/OlRenderer.js';
 
 // Styles
 export { default as defaultStyleFunction } from './styles/defaultStyle.js';

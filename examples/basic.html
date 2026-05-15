@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PbfImageryProvider - Basic Example</title>
+  <title>PbfImageryProvider - Mapbox Streets Style</title>
   <link href="https://cesium.com/downloads/cesiumjs/releases/1.130/Build/CesiumUnminified/Widgets/widgets.css" rel="stylesheet">
+  <script src="https://openlayers.org/en/latest/examples/resources/mapbox-streets-v6-style.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; overflow: hidden; }
@@ -16,8 +17,12 @@
 
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.130/Build/CesiumUnminified/Cesium.js"></script>
   <script type="module">
+    import Style from 'ol/style/Style';
+    import Fill from 'ol/style/Fill';
+    import Stroke from 'ol/style/Stroke';
+    import Icon from 'ol/style/Icon';
+    import Text from 'ol/style/Text';
     import { PbfImageryProvider } from '../src/index.js';
-    import { defaultStyleFunction } from '../src/index.js';
 
     // Initialize Cesium
     const viewer = new Cesium.Viewer('cesiumContainer', {
@@ -38,13 +43,17 @@
     // Remove default imagery
     viewer.imageryLayers.removeAll();
 
-    // Public MVT tile server (OpenFreeMap)
-    const tileUrl = 'https://tiles.openfreemap.org/styles/liberty/{z}/{x}/{y}.mvt';
+    // Create style function using Mapbox Streets v6 style
+    const mapboxStyle = createMapboxStreetsV6Style(Style, Fill, Stroke, Icon, Text);
+
+    // Mapbox token (public token for demo)
+    const mapboxToken = 'pk.eyJ1IjoieHRmZ2UiLCJhIjoiY20yaWZzNmZsMGw2cTJpc2d3ZDU5a3RsNCJ9.tFrjeHs7XHhbWCoM79BQ7Q';
+    const pbfUrl = 'https://a.tiles.mapbox.com/v4/mapbox.mapbox-streets-v6/{z}/{x}/{y}.vector.pbf?access_token=' + mapboxToken;
 
     // Create PbfImageryProvider
     const provider = new PbfImageryProvider({
-      url: tileUrl,
-      style: defaultStyleFunction(),
+      url: pbfUrl,
+      style: mapboxStyle,
       debug: true,
       backgroundColor: '#f2efe9'
     });
@@ -62,7 +71,7 @@
       }
     });
 
-    console.log('PbfImageryProvider basic example loaded');
+    console.log('PbfImageryProvider with Mapbox Streets style loaded');
   </script>
 </body>
 </html>

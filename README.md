@@ -1,6 +1,7 @@
 # PbfImageryProvider
 
 CesiumJS ImageryProvider for rendering Mapbox Vector Tiles (MVT) with OpenLayers.
+![Preview](image.png)
 
 ## Features
 
